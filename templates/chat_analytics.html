@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chat Analytics</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+  background: #0f0f0f;
+  color: white;
+  font-family: Inter, system-ui, sans-serif;
+  padding: 30px;
+}
+
+h2 {
+  margin-bottom: 6px;
+}
+
+a {
+  color: #10a37f;
+  text-decoration: none;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.card {
+  background: #181818;
+  padding: 20px;
+  border-radius: 14px;
+}
+
+.metric {
+  font-size: 26px;
+  font-weight: bold;
+  margin-top: 8px;
+}
+
+small {
+  opacity: 0.7;
+}
+
+canvas {
+  max-width: 100%;
+}
+
+.divider {
+  margin: 25px 0;
+  border-bottom: 1px solid #222;
+}
+</style>
+</head>
+
+<body>
+
+<h2>📊 Chat Analytics</h2>
+<a href="/chatbot">← Back to Chat</a>
+
+<!-- ================= SUMMARY METRICS ================= -->
+
+<div class="grid">
+  <div class="card">
+    <h4>💬 Total Messages</h4>
+    <div class="metric">{{ total_msgs }}</div>
+    <small>All messages exchanged</small>
+  </div>
+
+  <div class="card">
+    <h4>🙋 User Messages</h4>
+    <div class="metric">{{ role_counts.get("user", 0) }}</div>
+  </div>
+
+  <div class="card">
+    <h4>🤖 Bot Messages</h4>
+    <div class="metric">{{ role_counts.get("bot", 0) }}</div>
+  </div>
+</div>
+
+<!-- ================= ENGAGEMENT METRICS ================= -->
+
+<div class="grid">
+  <div class="card">
+    <h4>⚖️ User–Bot Ratio</h4>
+    <div class="metric">
+      {% if role_counts.get("bot", 0) > 0 %}
+        {{ (role_counts.get("user", 0) / role_counts.get("bot", 0)) | round(2) }}
+      {% else %}
+        0
+      {% endif %}
+    </div>
+    <small>Higher means more user engagement</small>
+  </div>
+
+  <div class="card">
+    <h4>📅 Active Days</h4>
+    <div class="metric">{{ active_days }}</div>
+    <small>Days with at least one message</small>
+  </div>
+
+  <div class="card">
+    <h4>📈 Avg Messages / Day</h4>
+    <div class="metric">
+      {% if daily_msgs | length > 0 %}
+        {{ (total_msgs / (daily_msgs | length)) | round(1) }}
+      {% else %}
+        0
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ================= CHART ================= -->
+
+<div class="card">
+  <h3>📊 Daily Chat Activity</h3>
+  <canvas id="chart"></canvas>
+</div>
+
+<!-- ================= SCRIPT ================= -->
+
+<script>
+const data = JSON.parse('{{ daily_msgs | safe }}');
+
+new Chart(document.getElementById("chart"), {
+  type: "line",
+  data: {
+    labels: data.map(d => d[0]),
+    datasets: [{
+      label: "Messages per Day",
+      data: data.map(d => d[1]),
+      borderColor: "#10a37f",
+      backgroundColor: "rgba(16,163,127,0.25)",
+      fill: true,
+      tension: 0.4
+    }]
+  },
+  options: {
+    plugins: {
+      legend: { display: false }
+    },
+    scales: {
+      y: { beginAtZero: true }
+    }
+  }
+});
+</script>
+
+</body>
+</html>

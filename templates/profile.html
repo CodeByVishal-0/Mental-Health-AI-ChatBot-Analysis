@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>User Profile</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter&display=swap" rel="stylesheet">
+
+<style>
+body {
+  background:#0f0f0f;
+  color:white;
+  font-family:Inter, system-ui, sans-serif;
+  padding:30px;
+}
+
+a {
+  color:#10a37f;
+  text-decoration:none;
+}
+
+.card {
+  background:#181818;
+  padding:25px;
+  border-radius:14px;
+  max-width:500px;
+}
+
+label {
+  font-size:14px;
+  opacity:0.9;
+}
+
+input, select {
+  width:100%;
+  padding:10px;
+  margin:8px 0 14px 0;
+  background:#2a2a2a;
+  border:none;
+  border-radius:8px;
+  color:white;
+}
+
+button {
+  background:#10a37f;
+  border:none;
+  padding:12px;
+  width:100%;
+  border-radius:10px;
+  font-weight:600;
+  cursor:pointer;
+}
+
+hr {
+  border: none;
+  border-top: 1px solid #333;
+  margin: 20px 0;
+}
+</style>
+</head>
+
+<body>
+
+<a href="/chatbot">← Back to Chat</a>
+<h2>👤 Profile</h2>
+
+<div class="card">
+<form method="POST">
+
+<!-- ================= BASIC INFO ================= -->
+
+<label>Full Name</label>
+<input name="full_name" value="{{ profile[0] if profile else '' }}">
+
+<label>Date of Birth</label>
+<input type="date" name="dob" value="{{ profile[1] if profile else '' }}">
+
+<label>Email</label>
+<input type="email" name="email" value="{{ profile[2] if profile else '' }}">
+
+<label>Country (for emergency support)</label>
+<select name="country" required>
+  <option value="">Select your country</option>
+  <option value="US" {{ 'selected' if profile and profile[3] == 'US' }}>United States</option>
+  <option value="IN" {{ 'selected' if profile and profile[3] == 'IN' }}>India</option>
+  <option value="UK" {{ 'selected' if profile and profile[3] == 'UK' }}>United Kingdom</option>
+  <option value="CA" {{ 'selected' if profile and profile[3] == 'CA' }}>Canada</option>
+  <option value="AU" {{ 'selected' if profile and profile[3] == 'AU' }}>Australia</option>
+  <option value="DE" {{ 'selected' if profile and profile[3] == 'DE' }}>Germany</option>
+  <option value="FR" {{ 'selected' if profile and profile[3] == 'FR' }}>France</option>
+</select>
+
+<hr>
+
+<!-- ================= EMERGENCY CONTACT ================= -->
+
+<h4>🚨 Emergency Contact</h4>
+
+<label>Name</label>
+<input name="emergency_name" value="{{ profile[4] if profile else '' }}">
+
+<label>Phone</label>
+<input name="emergency_phone" value="{{ profile[5] if profile else '' }}">
+
+<label>Relationship</label>
+<input name="emergency_relation" value="{{ profile[6] if profile else '' }}">
+
+<button type="submit">Save Profile</button>
+
+</form>
+</div>
+
+</body>
+</html>

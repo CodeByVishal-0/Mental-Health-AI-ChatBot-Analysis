@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Mental Health Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter&display=swap" rel="stylesheet">
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  font-family: Inter;
+  background: #0f0f0f;
+  color: #e5e5e5;
+  display: flex;
+}
+
+/* ---------- SIDEBAR ---------- */
+.sidebar {
+  width: 240px;
+  background: #141414;
+  border-right: 1px solid #222;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+}
+
+.sidebar h3 {
+  margin: 0 0 16px 0;
+  font-size: 16px;
+  color: #10a37f;
+}
+
+.sidebar button {
+  background: #1e1e1e;
+  border: none;
+  color: #e5e5e5;
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 14px;
+}
+
+.sidebar button:hover {
+  background: #2a2a2a;
+}
+
+/* ---------- MAIN ---------- */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+.header {
+  height: 56px;
+  background: #1a1a1a;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+  border-bottom: 1px solid #222;
+}
+
+/* Chat */
+.chat-area {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.msg {
+  max-width: 70%;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.user {
+  background: #10a37f;
+  color: black;
+  margin-left: auto;
+}
+
+.bot {
+  background: #1e1e1e;
+}
+
+/* ---------- QUICK REPLIES ---------- */
+.quick-replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 14px 0;
+}
+
+.quick-replies button {
+  background: #2a2a2a;
+  border: 1px solid #333;
+  color: #e5e5e5;
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.quick-replies button:hover {
+  background: #10a37f;
+  color: black;
+}
+
+/* Input */
+.input-area {
+  display: flex;
+  padding: 15px;
+  background: #1a1a1a;
+  border-top: 1px solid #222;
+}
+
+.input-area input {
+  flex: 1;
+  padding: 12px;
+  background: #2a2a2a;
+  border: none;
+  border-radius: 10px;
+  color: white;
+}
+
+.input-area button {
+  margin-left: 8px;
+  padding: 12px 14px;
+  background: #10a37f;
+  border: none;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 🎤 Mic animation */
+#micBtn.recording {
+  background: #ff4d4d !important;
+  animation: pulse 1.2s infinite;
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255,77,77,0.6); }
+  70% { box-shadow: 0 0 0 12px rgba(255,77,77,0); }
+  100% { box-shadow: 0 0 0 0 rgba(255,77,77,0); }
+}
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <h3>🧠 Assistant</h3>
+  <button onclick="newChat()">➕ New Chat</button>
+  <button onclick="loadHistory()">📜 Chat History</button>
+  <button onclick="location.href='/dashboard'">📊 Mood Dashboard</button>
+  <button onclick="location.href='/chat_analytics'">📈 Chat Analytics</button>
+  <div style="flex:1"></div>
+  <button onclick="location.href='/profile'">👤 Profile</button>
+  <button onclick="location.href='/logout'">🚪 Logout</button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <div class="header">
+    <span>💬 Mental Health Assistant</span>
+    <label style="font-size:13px;">
+      🔊 Voice
+      <input type="checkbox" id="voiceToggle" >
+    </label>
+  </div>
+
+  <div id="chat" class="chat-area"></div>
+
+  <form id="form" class="input-area">
+    <button type="button" id="micBtn">🎤</button>
+    <input id="input" placeholder="Type or speak..." required />
+    <button>Send</button>
+  </form>
+
+</div>
+
+<script>
+  
+const chat = document.getElementById("chat");
+const form = document.getElementById("form");
+const input = document.getElementById("input");
+const micBtn = document.getElementById("micBtn");
+const voiceToggle = document.getElementById("voiceToggle");
+
+// Read saved preference
+const voiceEnabled = localStorage.getItem("voiceEnabled");
+
+// Speaker OFF by default
+voiceToggle.checked = voiceEnabled === "true";
+
+// Save preference when user explicitly clicks
+voiceToggle.addEventListener("change", () => {
+  localStorage.setItem("voiceEnabled", voiceToggle.checked);
+});
+
+/* ---------- ADD MESSAGE ---------- */
+function add(text, cls){
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.textContent = text;
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+/* ---------- QUICK REPLIES ---------- */
+function showQuickReplies(mood){
+  document.querySelectorAll(".quick-replies").forEach(e => e.remove());
+
+  const box = document.createElement("div");
+  box.className = "quick-replies";
+
+  let options = [];
+
+  switch(mood){
+
+    case "Sad":
+      options = [
+        "Can you help me understand why I feel this way?",
+        "What do you think might be contributing to this feeling?",
+        "I feel emotionally drained — what can I do right now?",
+        "Can we talk about something that’s been weighing on me?"
+      ];
+      break;
+
+    case "Anxious":
+      options = [
+        "What might be triggering this anxiety?",
+        "Can you guide me through a grounding exercise?",
+        "How can I calm my body right now?",
+        "Is it okay if we slow things down for a moment?"
+      ];
+      break;
+
+    case "Happy":
+      options = [
+        "What do you think helped me feel this way?",
+        "How can I support myself to feel like this more often?",
+        "Can we reflect on what went well today?",
+        "I want to be mindful of this feeling"
+      ];
+      break;
+
+    case "Neutral":
+    default:
+      options = [
+        "I’d like to check in with myself",
+        "Can you help me explore my thoughts?",
+        "I’m not sure what I’m feeling yet",
+        "Where should we start?"
+      ];
+  }
+
+  options.forEach(text => {
+    const btn = document.createElement("button");
+    btn.textContent = text;
+    btn.onclick = () => {
+      input.value = text;
+      form.requestSubmit();
+    };
+    box.appendChild(btn);
+  });
+
+  chat.appendChild(box);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+/* ---------- EMOTION-AWARE VOICE ---------- */
+function speak(text, mood){
+  if(!voiceToggle.checked) return;
+  const s = new SpeechSynthesisUtterance(text);
+  s.lang = "en-US";
+
+  if(mood === "Sad"){ s.rate=0.85; s.pitch=0.9; }
+  else if(mood === "Anxious"){ s.rate=0.8; s.pitch=0.85; }
+  else if(mood === "Happy"){ s.rate=1.05; s.pitch=1.1; }
+  else { s.rate=1; s.pitch=1; }
+
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(s);
+}
+
+/* ---------- SPEECH TO TEXT ---------- */
+let recognition, isRecording=false;
+if ("webkitSpeechRecognition" in window) {
+  recognition = new webkitSpeechRecognition();
+  recognition.lang = "en-US";
+
+  recognition.onstart = () => {
+    isRecording=true;
+    micBtn.classList.add("recording");
+  };
+  recognition.onend = () => {
+    isRecording=false;
+    micBtn.classList.remove("recording");
+  };
+  recognition.onresult = e => {
+    input.value = e.results[0][0].transcript;
+    form.requestSubmit();
+  };
+}
+
+
+micBtn.onclick = () => {
+  if(!recognition) return alert("Speech recognition not supported");
+  isRecording ? recognition.stop() : recognition.start();
+};
+
+/* ---------- LOAD HISTORY ---------- */
+async function loadHistory(){
+  chat.innerHTML="";
+  const r=await fetch("/history");
+  const data=await r.json();
+  if(data.length===0){
+    add("No previous chat history found.","bot");
+    return;
+  }
+  data.forEach(([role,msg])=>add(msg,role));
+}
+
+/* ---------- NEW CHAT ---------- */
+function newChat(){
+  chat.innerHTML="";
+  const msg="Hi, I'm here to listen. How are you feeling today?";
+  add(msg,"bot");
+  speak(msg,"Neutral");
+  showQuickReplies("Neutral");
+}
+
+/* ---------- INITIAL LOAD ---------- */
+window.onload = newChat;
+
+/* ---------- SEND MESSAGE ---------- */
+form.onsubmit = async e => {
+  e.preventDefault();
+  const text=input.value.trim();
+  if(!text) return;
+
+  add(text,"user");
+  input.value="";
+
+  const r=await fetch("/chat",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({message:text})
+  });
+
+  const d=await r.json();
+  add(d.reply,"bot");
+  speak(d.reply,d.mood);
+  showQuickReplies(d.mood);
+};
+</script>
+
+</body>
+</html>

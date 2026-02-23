@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Mood Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            background: #0f0f0f;
+            color: white;
+            font-family: Inter, system-ui, sans-serif;
+            padding: 30px;
+        }
+
+        h2 {
+            margin-bottom: 5px;
+        }
+
+        a {
+            color: #10a37f;
+            text-decoration: none;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 25px;
+        }
+
+        .card {
+            background: #181818;
+            padding: 20px;
+            border-radius: 14px;
+        }
+
+        canvas {
+            max-width: 100%;
+        }
+
+        .metric {
+            font-size: 28px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .alert {
+            background: #3a0f0f;
+            border-left: 4px solid #ff4d4d;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 10px;
+        }
+
+        footer {
+            margin-top: 30px;
+            font-size: 14px;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>📊 Mood Analytics Dashboard</h2>
+    <a href="/chatbot">← Back to Chat</a>
+
+    <!-- ================= METRICS ================= -->
+
+    <div class="container">
+        <div class="card">
+            <h4>🧠 Most Common Emotion</h4>
+            <div class="metric">{{ most_common_mood }}</div>
+        </div>
+
+        <div class="card">
+            <h4>🧘 Mood Stability</h4>
+            <div class="metric">{{ stability_score }}</div>
+            <small>Higher means more emotionally stable</small>
+        </div>
+
+        <div class="card">
+            <h4>⚠️ Difficult Days</h4>
+            <div class="metric">{{ negative_days }}</div>
+            <small>Days with strong negative emotions</small>
+        </div>
+    </div>
+
+    {% if negative_days >= 3 %}
+    <div class="alert">
+        💙 You've had several emotionally difficult days recently.
+        Consider reaching out to someone you trust or taking time for self-care.
+    </div>
+    {% endif %}
+
+    <!-- ================= CHARTS ================= -->
+
+    <div class="container">
+        <div class="card">
+            <h4>📈 Daily Mood Trend</h4>
+            <canvas id="sentimentChart"></canvas>
+        </div>
+
+        <div class="card">
+            <h4>📊 Emotion Distribution</h4>
+            <canvas id="emotionChart"></canvas>
+        </div>
+    </div>
+
+    <footer>
+        Your emotional data is private and stored securely.
+    </footer>
+
+    <!-- ================= SCRIPTS ================= -->
+
+    <script>
+        const dailySentiment = JSON.parse('{{ daily_sentiment | safe }}');
+        const emotionCounts = JSON.parse('{{ emotion_counts | safe }}');
+
+        // ---------------- Line Chart ----------------
+
+        new Chart(document.getElementById("sentimentChart"), {
+            type: "line",
+            data: {
+                labels: dailySentiment.map(d => d[0]),
+                datasets: [{
+                    label: "Average Mood Score",
+                    data: dailySentiment.map(d => d[1]),
+                    borderColor: "#10a37f",
+                    backgroundColor: "rgba(16,163,127,0.2)",
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        min: -1,
+                        max: 1
+                    }
+                }
+            }
+        });
+
+        // ---------------- Bar Chart ----------------
+
+        new Chart(document.getElementById("emotionChart"), {
+            type: "bar",
+            data: {
+                labels: emotionCounts.map(e => e[0]),
+                datasets: [{
+                    label: "Count",
+                    data: emotionCounts.map(e => e[1]),
+                    backgroundColor: "#10a37f"
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    </script>
+
+</body>
+
+</html>
